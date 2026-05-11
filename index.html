@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema Empresarial</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background:#eef2f7;
+}
+
+/* HEADER */
+header{
+    background:#0f172a;
+    color:white;
+    padding:15px 20px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+header h1{
+    font-size:18px;
+    margin:0;
+}
+
+/* CONTENEDORES */
+.container{
+    width:95%;
+    max-width:1200px;
+    margin:20px auto;
+}
+
+/* LOGIN */
+.login-box{
+    width:350px;
+    margin:80px auto;
+    background:white;
+    padding:25px;
+    border-radius:12px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.1);
+}
+
+.login-box h2{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+input, textarea{
+    width:100%;
+    padding:10px;
+    margin:8px 0;
+    border:1px solid #ccc;
+    border-radius:8px;
+}
+
+button{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border:none;
+    border-radius:8px;
+    background:#2563eb;
+    color:white;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+button:hover{
+    background:#1d4ed8;
+}
+
+/* PANEL */
+.panel{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.08);
+}
+
+/* GRID */
+.grid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:20px;
+}
+
+/* TARJETAS */
+.card{
+    background:#f8fafc;
+    padding:15px;
+    border-radius:10px;
+    border:1px solid #e2e8f0;
+}
+
+/* TABLA */
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:15px;
+    font-size:14px;
+}
+
+th{
+    background:#0f172a;
+    color:white;
+    padding:10px;
+}
+
+td{
+    padding:10px;
+    border-bottom:1px solid #ddd;
+    text-align:center;
+}
+
+tr:hover{
+    background:#f1f5f9;
+}
+
+/* BUSCADOR */
+.search{
+    margin-bottom:15px;
+}
+
+/* BOTONES */
+.btn-red{
+    background:#dc2626;
+}
+
+.btn-red:hover{
+    background:#b91c1c;
+}
+
+.hidden{ display:none; }
+
+.topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.small{
+    font-size:13px;
+    opacity:0.8;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Sistema Empresarial de Captura</h1>
+    <div class="small">Control de Registros</div>
+</header>
+
+<!-- LOGIN -->
+<div id="loginContainer" class="login-box">
+
+    <h2>Acceso al Sistema</h2>
+
+    <input type="text" id="usuario" placeholder="Usuario">
+    <input type="password" id="password" placeholder="Contraseña">
+
+    <button onclick="login()">Ingresar</button>
+
+    <p class="small">
+        Admin: Admin / 142412 <br>
+        Invitado: invitado / invitado
+    </p>
+
+</div>
+
+<!-- PANEL -->
+<div id="panelContainer" class="container hidden">
+
+    <div class="topbar">
+        <h2>Panel de Control</h2>
+        <button class="btn-red" onclick="logout()">Cerrar Sesión</button>
+    </div>
+
+    <div class="grid">
+
+        <!-- FORMULARIO -->
+        <div id="formulario" class="card">
+
+            <h3>Captura de Datos</h3>
+
+            <input id="sector" placeholder="Sector">
+            <input id="tramo" placeholder="Tramo">
+            <input id="bravo" placeholder="Bravo">
+            <input id="elemento" placeholder="Elemento">
+            <input id="contacto" placeholder="Contacto">
+            <input id="terminacion" placeholder="Terminación">
+            <input id="empleado" placeholder="No. Empleado">
+            <textarea id="observaciones" placeholder="Observaciones"></textarea>
+
+            <button onclick="guardarDatos()">Guardar Registro</button>
+
+        </div>
+
+        <!-- CONSULTA -->
+        <div class="card">
+
+            <h3>Consulta</h3>
+
+            <input class="search" id="buscar"
+            placeholder="Buscar registros..."
+            onkeyup="buscarDatos()">
+
+            <button onclick="exportarExcel()">Exportar Excel</button>
+
+        </div>
+
+    </div>
+
+    <!-- TABLA -->
+    <div class="card">
+
+        <h3>Registros</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Sector</th>
+                    <th>Tramo</th>
+                    <th>Bravo</th>
+                    <th>Elemento</th>
+                    <th>Contacto</th>
+                    <th>Terminación</th>
+                    <th>Empleado</th>
+                    <th>Observaciones</th>
+                </tr>
+            </thead>
+
+            <tbody id="tablaDatos"></tbody>
+        </table>
+
+    </div>
+
+</div>
+
+<!-- FIREBASE -->
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+getFirestore,
+collection,
+addDoc,
+getDocs
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey: "TU_API_KEY",
+authDomain: "TU_AUTH",
+projectId: "TU_PROJECT_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+window.login = function(){
+
+let u = usuario.value;
+let p = password.value;
+
+if(u==="Admin" && p==="142412"){
+
+loginContainer.classList.add("hidden");
+panelContainer.classList.remove("hidden");
+formulario.style.display="block";
+
+load();
+
+}
+
+else if(u==="invitado" && p==="invitado"){
+
+loginContainer.classList.add("hidden");
+panelContainer.classList.remove("hidden");
+formulario.style.display="none";
+
+load();
+
+}else{
+alert("Datos incorrectos");
+}
+
+}
+
+window.guardarDatos = async function(){
+
+await addDoc(collection(db,"registros"),{
+sector:sector.value,
+tramo:tramo.value,
+bravo:bravo.value,
+elemento:elemento.value,
+contacto:contacto.value,
+terminacion:terminacion.value,
+empleado:empleado.value,
+observaciones:observaciones.value
+});
+
+clear();
+load();
+
+}
+
+async function load(){
+
+let t=document.getElementById("tablaDatos");
+t.innerHTML="";
+
+let q=await getDocs(collection(db,"registros"));
+
+q.forEach(d=>{
+
+let x=d.data();
+
+t.innerHTML+=`
+<tr>
+<td>${x.sector}</td>
+<td>${x.tramo}</td>
+<td>${x.bravo}</td>
+<td>${x.elemento}</td>
+<td>${x.contacto}</td>
+<td>${x.terminacion}</td>
+<td>${x.empleado}</td>
+<td>${x.observaciones}</td>
+</tr>`;
+
+});
+
+}
+
+window.buscarDatos=function(){
+
+let f=buscar.value.toLowerCase();
+
+document.querySelectorAll("#tablaDatos tr").forEach(r=>{
+
+r.style.display=r.innerText.toLowerCase().includes(f)?"":"none";
+
+});
+
+}
+
+window.clear=function(){
+
+sector.value="";
+tramo.value="";
+bravo.value="";
+elemento.value="";
+contacto.value="";
+terminacion.value="";
+empleado.value="";
+observaciones.value="";
+
+}
+
+window.logout=function(){
+location.reload();
+}
+
+window.exportarExcel=function(){
+
+let t=document.getElementById("tablaDatos");
+
+let b=new Blob([`<table border="1">${t.innerHTML}</table>`],
+{type:"application/vnd.ms-excel"});
+
+let u=URL.createObjectURL(b);
+let a=document.createElement("a");
+a.href=u;
+a.download="registros.xls";
+a.click();
+
+}
+
+</script>
+
+</body>
+</html>
